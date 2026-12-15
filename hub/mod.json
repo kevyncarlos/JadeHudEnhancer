@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-15T03:22:00Z",
+  "mods": [
+    {
+      "id": "jade-hud-enhancer",
+      "name": "Jade HUD Enhancer",
+      "author": "Yiegall",
+      "description": "Melhorias visuais no HUD nativo: valor de Foco, nome da skill ativa, destaque dourado e icones nos botoes B/K/C/M/O.",
+      "version": "1.0",
+      "github": "https://github.com/kevyncarlos/JadeHudEnhancer",
+      "image": "https://raw.githubusercontent.com/kevyncarlos/JadeHudEnhancer/v1.0/assets/card.png",
+      "cover": "https://raw.githubusercontent.com/kevyncarlos/JadeHudEnhancer/v1.0/assets/cover.png",
+      "longDescription": "Melhora a leitura e o acabamento visual do HUD nativo do Project Jade sem substituir a interface original. Adiciona valor numerico na barra de Foco, nome da skill ativa acima do RMB, borda dourada quando a skill esta pronta, cooldown mais legivel e icones dourados nos botoes de menu (B, K, C, M, O).",
+      "richDescription": "Melhora a leitura e o acabamento visual do **HUD nativo** do Project Jade sem substituir a interface original.\n\n- **Valor numerico na barra de Foco** (`atual / maximo`)\n- **Nome da skill ativa** acima do botao do **RMB**\n- **Borda dourada dinamica** quando a skill tem Foco e esta pronta\n- **Cooldown mais legivel** e **icones dourados** nos botoes `B`, `K`, `C`, `M`, `O`",
+      "changelog": [
+        "Primeira versao publica",
+        "Valor numerico com sombra na barra de Foco",
+        "Nome da skill ativa acima do RMB e borda dourada quando pronta",
+        "Icones dourados nos botoes de menu (B, K, C, M, O) e borda sutil nos slots"
+      ],
+      "richChangelog": [
+        "**Primeira versao publica**",
+        "Valor numerico com sombra na barra de **Foco**",
+        "Nome da skill ativa acima do **RMB** e borda dourada quando pronta",
+        "**Icones dourados** nos botoes de menu (`B`, `K`, `C`, `M`, `O`) e borda sutil nos slots"
+      ],
+      "packageUrl": "https://raw.githubusercontent.com/kevyncarlos/JadeHudEnhancer/v1.0/packages/JadeHudEnhancer-1.0.zip",
+      "sha256": "1e8ea3a3355958e828f38baf3882e588188bcf2e6d7220319450b5cfd1f1e992",
+      "size": 6232,
+      "requires": ["bepinex-6"],
+      "gameMin": "0.60",
+      "gameMax": "0.64",
+      "versionFile": "BepInEx/config/jade-hud-enhancer-version.txt",
+      "disableMarker": "BepInEx/config/jade-hud-enhancer.disabled",
+      "dll": "BepInEx/plugins/JadeHudEnhancer.dll",
+      "notes": "Build oficial 1.0"
+    }
+  ]
+}

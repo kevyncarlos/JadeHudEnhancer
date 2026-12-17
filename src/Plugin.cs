@@ -13,12 +13,191 @@ public class Plugin : BasePlugin
 {
     public const string PluginGuid = "com.tiohub.jadehudenhancer";
     public const string PluginName = "JadeHudEnhancer";
-    public const string PluginVersion = "1.0";
+    public const string PluginVersion = "1.1";
 
     public override void Load()
     {
-        new Harmony(PluginGuid).PatchAll(typeof(HudEnhancerHooks));
+        var harmony = new Harmony(PluginGuid);
+        harmony.PatchAll(typeof(HudEnhancerHooks));
+        harmony.PatchAll(typeof(PotionIconHooks));
         Log.LogInfo($"{PluginName} v{PluginVersion} loaded!");
+    }
+}
+
+public static class PotionIconHooks
+{
+    [HarmonyPatch(typeof(JadePotionHud), nameof(JadePotionHud.Tick))]
+    [HarmonyPostfix]
+    public static void OnPotionHudTick(JadePotionHud __instance)
+    {
+        if (__instance == null || __instance.icon == null || __instance.tier <= 0) return;
+        string id = __instance.item != null ? __instance.item.itemID : null;
+        var sp = HudIcons.GetItemIcon(__instance.tier, id, out var tint);
+        if (sp != null && __instance.icon.sprite != sp)
+        {
+            __instance.icon.sprite = sp;
+            __instance.icon.color = tint;
+        }
+    }
+
+    [HarmonyPatch(typeof(JadeInventoryPanel), nameof(JadeInventoryPanel.Tick))]
+    [HarmonyPostfix]
+    public static void OnInventoryPanelTick(JadeInventoryPanel __instance, SimpleMove owner)
+    {
+        if (__instance == null || __instance.view == null || owner == null) return;
+        if (__instance.view.panel == null || !__instance.view.panel.gameObject.activeInHierarchy) return;
+
+        var eq = owner.EquipmentView;
+        var buttons = __instance.view.equipmentButtons;
+        var previews = __instance.view.equipmentPreviews;
+        if (eq == null || buttons == null) return;
+
+        int count = Math.Min(eq.Count, buttons.Length);
+        for (int s = 0; s < count; s++)
+        {
+            var btn = buttons[s];
+            if (btn == null) continue;
+            var prev = previews != null && s < previews.Length ? previews[s] : null;
+            var existing = btn.transform.Find("JadeHudEnhancer_EqIcon");
+
+            string id = eq[s];
+            Sprite sp = null;
+            Color tint = Color.white;
+            if (!string.IsNullOrEmpty(id))
+            {
+                sp = HudIcons.GetItemIcon(0, id, out tint);
+            }
+
+            if (sp == null)
+            {
+                if (existing != null && existing.gameObject.activeSelf)
+                    existing.gameObject.SetActive(false);
+                continue;
+            }
+
+            if (prev != null && prev.gameObject.activeSelf)
+                prev.gameObject.SetActive(false);
+
+            Image img;
+            if (existing == null)
+            {
+                var go = new GameObject("JadeHudEnhancer_EqIcon");
+                go.transform.SetParent(btn.transform, false);
+                img = go.AddComponent<Image>();
+                img.preserveAspect = true;
+                img.raycastTarget = false;
+                var rt = go.GetComponent<RectTransform>();
+                if (rt != null)
+                {
+                    rt.anchorMin = new Vector2(0.10f, 0.10f);
+                    rt.anchorMax = new Vector2(0.90f, 0.90f);
+                    rt.offsetMin = Vector2.zero;
+                    rt.offsetMax = Vector2.zero;
+                }
+            }
+            else
+            {
+                if (!existing.gameObject.activeSelf) existing.gameObject.SetActive(true);
+                img = existing.GetComponent<Image>();
+            }
+
+            if (img != null)
+            {
+                if (img.sprite != sp) img.sprite = sp;
+                if (img.color != tint) img.color = tint;
+            }
+        }
+    }
+
+    [HarmonyPatch(typeof(JadeInventoryItemView), nameof(JadeInventoryItemView.ApplyAppearance))]
+    [HarmonyPostfix]
+    public static void OnItemApplyAppearance(JadeInventoryItemView __instance)
+    {
+        ApplyPotionOverride(__instance);
+    }
+
+    [HarmonyPatch(typeof(JadeInventoryItemView), nameof(JadeInventoryItemView.ConfigureInteraction))]
+    [HarmonyPostfix]
+    public static void OnItemConfigure(JadeInventoryItemView __instance)
+    {
+        ApplyPotionOverride(__instance);
+    }
+
+    [HarmonyPatch(typeof(JadeNellShopSlot), nameof(JadeNellShopSlot.Bind))]
+    [HarmonyPostfix]
+    public static void OnShopSlotBind(JadeNellShopSlot __instance)
+    {
+        if (__instance == null) return;
+        var existing = __instance.transform.Find("JadeHudEnhancer_ShopIcon");
+
+        Sprite sp = null;
+        Color tint = Color.white;
+        if (__instance.item != null)
+        {
+            string id = __instance.item.itemID;
+            int tier = JadeHealingPotions.Tier(id);
+            sp = HudIcons.GetItemIcon(tier, id, out tint);
+        }
+
+        if (sp == null)
+        {
+            if (existing != null) existing.gameObject.SetActive(false);
+            if (__instance.preview != null) __instance.preview.gameObject.SetActive(true);
+            return;
+        }
+
+        if (__instance.preview != null) __instance.preview.gameObject.SetActive(false);
+
+        Image img;
+        if (existing == null)
+        {
+            var go = new GameObject("JadeHudEnhancer_ShopIcon");
+            go.transform.SetParent(__instance.transform, false);
+            if (__instance.quantity != null)
+                go.transform.SetSiblingIndex(__instance.quantity.transform.GetSiblingIndex());
+            img = go.AddComponent<Image>();
+            img.preserveAspect = true;
+            img.raycastTarget = false;
+            var rt = go.GetComponent<RectTransform>();
+            if (rt != null)
+            {
+                rt.anchorMin = new Vector2(0.12f, 0.12f);
+                rt.anchorMax = new Vector2(0.88f, 0.88f);
+                rt.offsetMin = Vector2.zero;
+                rt.offsetMax = Vector2.zero;
+            }
+        }
+        else
+        {
+            existing.gameObject.SetActive(true);
+            img = existing.GetComponent<Image>();
+        }
+
+        if (img != null)
+        {
+            img.sprite = sp;
+            img.color = tint;
+        }
+    }
+
+    private static void ApplyPotionOverride(JadeInventoryItemView view)
+    {
+        if (view == null || view.instance == null || string.IsNullOrEmpty(view.instance.id)) return;
+        int tier = JadeHealingPotions.Tier(view.instance.id);
+        var sp = HudIcons.GetItemIcon(tier, view.instance.id, out var tint);
+        if (sp == null) return;
+
+        if (view.icon != null)
+        {
+            view.icon.sprite = sp;
+            view.icon.color = tint;
+            view.icon.enabled = true;
+            view.icon.gameObject.SetActive(true);
+        }
+        if (view.modelImage != null)
+        {
+            view.modelImage.enabled = false;
+        }
     }
 }
 
@@ -35,6 +214,14 @@ public static class HudEnhancerHooks
     private static readonly Color GoldReady = new(0.98f, 0.80f, 0.25f, 1f);
     private static readonly Color GoldSubtle = new(0.75f, 0.62f, 0.35f, 0.55f);
     private static readonly Color DimColor = new(0.25f, 0.25f, 0.28f, 0.65f);
+
+    [HarmonyPatch(typeof(JadeHudSkillSlots), nameof(JadeHudSkillSlots.Icon))]
+    [HarmonyPostfix]
+    public static void OnGetSkillIcon(string name, ref Sprite __result)
+    {
+        var custom = HudIcons.GetSkillIcon(name);
+        if (custom != null) __result = custom;
+    }
 
     [HarmonyPatch(typeof(JadeHudSkillSlots), nameof(JadeHudSkillSlots.Tick))]
     [HarmonyPostfix]
@@ -62,11 +249,42 @@ public static class HudEnhancerHooks
 
         if (_skillNameText != null)
         {
+            bool pickerOpen = __instance.compactPicker != null && __instance.compactPicker.gameObject.activeInHierarchy;
+            _skillNameText.gameObject.SetActive(!pickerOpen);
+
             string active = __instance.shownActive ?? "";
             if (active != _lastSkillName)
             {
                 _lastSkillName = active;
                 _skillNameText.text = active;
+            }
+        }
+
+        if (__instance.basicIcon != null)
+        {
+            var basicSprite = HudIcons.GetSkillIcon("basic");
+            if (basicSprite != null)
+            {
+                if (__instance.basicIcon.sprite != basicSprite)
+                    __instance.basicIcon.sprite = basicSprite;
+                if (!__instance.basicIcon.enabled)
+                    __instance.basicIcon.enabled = true;
+                if (__instance.basicGlyph != null && __instance.basicGlyph.gameObject.activeSelf)
+                    __instance.basicGlyph.gameObject.SetActive(false);
+            }
+        }
+
+        if (__instance.activeIcon != null && !string.IsNullOrEmpty(__instance.shownActive))
+        {
+            var customSprite = HudIcons.GetSkillIcon(__instance.shownActive);
+            if (customSprite != null)
+            {
+                if (__instance.activeIcon.sprite != customSprite)
+                    __instance.activeIcon.sprite = customSprite;
+                if (!__instance.activeIcon.enabled)
+                    __instance.activeIcon.enabled = true;
+                if (__instance.activeGlyph != null && __instance.activeGlyph.gameObject.activeSelf)
+                    __instance.activeGlyph.gameObject.SetActive(false);
             }
         }
         if (_rmbOutline != null)
@@ -185,7 +403,7 @@ public static class HudEnhancerHooks
                 AddOutline(btn.gameObject, GoldSubtle, 1.1f);
                 continue;
             }
-            var sprite = HudIcons.GetIcon(t);
+            var sprite = HudIcons.GetMenuIcon(t);
             if (sprite == null) continue;
 
             // Move shortcut letter to bottom-right corner (like potion 'Q')
@@ -216,7 +434,7 @@ public static class HudEnhancerHooks
                 iconRt.anchorMax = new Vector2(0.5f, 0.5f);
                 iconRt.pivot = new Vector2(0.5f, 0.5f);
                 iconRt.anchoredPosition = new Vector2(-2f, 2f);
-                iconRt.sizeDelta = new Vector2(20f, 20f);
+                iconRt.sizeDelta = new Vector2(24f, 24f);
             }
 
             AddOutline(btn.gameObject, GoldSubtle, 1.1f);

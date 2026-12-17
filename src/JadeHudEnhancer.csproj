@@ -3,9 +3,9 @@
     <TargetFramework>net6.0</TargetFramework>
     <AssemblyName>JadeHudEnhancer</AssemblyName>
     <RootNamespace>JadeHudEnhancer</RootNamespace>
-    <Version>1.0</Version>
-    <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <FileVersion>1.0.0.0</FileVersion>
+    <Version>1.1</Version>
+    <AssemblyVersion>1.1.0.0</AssemblyVersion>
+    <FileVersion>1.1.0.0</FileVersion>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -58,5 +58,8 @@
       <HintPath>$(BepInExDir)\interop\Unity.TextMeshPro.dll</HintPath>
       <Private>false</Private>
     </Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Icons\*.rgba" />
   </ItemGroup>
 </Project>

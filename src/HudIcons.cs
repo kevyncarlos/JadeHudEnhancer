@@ -1,139 +1,125 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
 using UnityEngine;
 
 namespace JadeHudEnhancer;
 
 public static class HudIcons
 {
-    private static readonly string[] BagPattern =
-    {
-        "......XXXX......",
-        ".....X....X.....",
-        "....X......X....",
-        "...XXXXXXXXXX...",
-        "..X..........X..",
-        "..X...XXXX...X..",
-        "..X...X..X...X..",
-        "..X...XXXX...X..",
-        "..X..........X..",
-        "..X..........X..",
-        "..X..........X..",
-        "..X..........X..",
-        "..X..........X..",
-        "...XXXXXXXXXX...",
-        "................",
-        "................"
-    };
+    private const int IconSize = 64;
+    private static readonly Dictionary<string, Sprite> Cache = new(StringComparer.OrdinalIgnoreCase);
 
-    private static readonly string[] SkillPattern =
+    public static Sprite GetMenuIcon(string key)
     {
-        "...........XXXX.",
-        "..........XXXXX.",
-        ".........XXXXX..",
-        "........XXXXX...",
-        ".......XXXXX....",
-        "......XXXXX.....",
-        ".....XXXXX......",
-        "....XXXXX.......",
-        "..XXXXXXX.......",
-        "...XXXXX........",
-        "..XXXX..........",
-        ".XXXX.X.........",
-        ".XXX...X........",
-        ".XX.............",
-        "................",
-        "................"
-    };
+        if (string.IsNullOrWhiteSpace(key)) return null;
+        return LoadEmbedded($"menu_{key.Trim().ToUpperInvariant()}");
+    }
 
-    private static readonly string[] StatsPattern =
+    public static Sprite GetSkillIcon(string skillName)
     {
-        "......XXXX......",
-        ".....X....X.....",
-        ".....X....X.....",
-        "......XXXX......",
-        "................",
-        "....XXXXXXXX....",
-        "...X........X...",
-        "..X..........X..",
-        "..X..........X..",
-        "..X..........X..",
-        "..X..........X..",
-        "..X..........X..",
-        "..XXXXXXXXXXXX..",
-        "................",
-        "................",
-        "................"
-    };
+        if (string.IsNullOrWhiteSpace(skillName)) return null;
+        var norm = skillName.Trim().ToLowerInvariant().Replace(" ", "_").Replace("-", "_");
+        return LoadEmbedded($"skill_{norm}");
+    }
 
-    private static readonly string[] MapPattern =
+    public static Sprite GetItemIcon(int potionTier, string itemId, out Color tint)
     {
-        "................",
-        "..XXXX....XXXX..",
-        ".X....XXXX....X.",
-        ".X....X..X....X.",
-        ".X....X..X....X.",
-        ".X....X..X....X.",
-        ".X....X..X....X.",
-        ".X....X..X....X.",
-        ".X....X..X....X.",
-        ".X....X..X....X.",
-        ".X....X..X....X.",
-        ".X....X..X....X.",
-        ".XXXXX....XXXXX.",
-        "................",
-        "................",
-        "................"
-    };
+        tint = Color.white;
+        if (!string.IsNullOrEmpty(itemId))
+        {
+            var lower = itemId.ToLowerInvariant();
+            if (lower.Contains("candy") || lower.Contains("doce") || lower.Contains("sweet") || lower.Contains("christmas"))
+                return LoadEmbedded("potion_3");
+            if ((lower.Contains("key") || lower.Contains("chave")) && !lower.Contains("remnant"))
+                return LoadEmbedded("item_dungeon_key");
 
-    private static readonly string[] FriendsPattern =
-    {
-        "................",
-        "...XXX....XXX...",
-        "..X...X..X...X..",
-        "...XXX....XXX...",
-        "................",
-        "..XXXXX..XXXXX..",
-        ".X.....XX.....X.",
-        ".X.....XX.....X.",
-        ".X.....XX.....X.",
-        ".X.....XX.....X.",
-        ".X.....XX.....X.",
-        ".XXXXXXXXXXXXXX.",
-        "................",
-        "................",
-        "................",
-        "................"
-    };
+            Sprite gear = null;
+            if (lower.Contains("helm") || lower.Contains("elmo") || lower.Contains("helmet"))
+                gear = LoadEmbedded("gear_helm");
+            else if (lower.Contains("ring") || lower.Contains("anel"))
+                gear = LoadEmbedded("gear_ring");
+            else if (lower.Contains("neck") || lower.Contains("amulet") || lower.Contains("colar") || lower.Contains("pendant"))
+                gear = LoadEmbedded("gear_necklace");
 
-    public static Sprite GetIcon(string key) => key switch
-    {
-        "B" => BuildSprite(BagPattern),
-        "K" => BuildSprite(SkillPattern),
-        "C" => BuildSprite(StatsPattern),
-        "M" => BuildSprite(MapPattern),
-        "O" => BuildSprite(FriendsPattern),
-        _ => null
-    };
+            if (gear != null)
+            {
+                tint = GetTierColor(lower);
+                return gear;
+            }
+        }
+        if (potionTier >= 1 && potionTier <= 3) return LoadEmbedded($"potion_{potionTier}");
+        return null;
+    }
 
-    private static Sprite BuildSprite(string[] rows)
+    private static Color GetTierColor(string lowerId)
     {
-        int h = rows.Length;
-        int w = rows[0].Length;
-        var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
-        tex.filterMode = FilterMode.Point;
+        if (lowerId.Contains("cursed") || lowerId.Contains("amaldi"))
+            return new Color(0.82f, 0.24f, 0.24f, 1f);
+        if (lowerId.Contains("exalted") || lowerId.Contains("exalt"))
+            return new Color(0.98f, 0.96f, 0.80f, 1f);
+        if (lowerId.Contains("aegis"))
+            return new Color(0.80f, 0.58f, 0.18f, 1f);
+        if (lowerId.Contains("galvanic") || lowerId.Contains("galvan"))
+            return new Color(0.38f, 0.52f, 0.70f, 1f);
+        if (lowerId.Contains("steel") || lowerId.Contains("aco"))
+            return new Color(0.54f, 0.56f, 0.58f, 1f);
+        if (lowerId.Contains("iron") || lowerId.Contains("ferro"))
+            return new Color(0.45f, 0.45f, 0.47f, 1f);
+        return new Color(0.50f, 0.50f, 0.52f, 1f);
+    }
+
+    private static Sprite LoadEmbedded(string iconName)
+    {
+        if (Cache.TryGetValue(iconName, out var cached)) return cached;
+
+        var asm = Assembly.GetExecutingAssembly();
+        string suffix = $".Icons.{iconName}.rgba";
+        string resName = null;
+        foreach (var n in asm.GetManifestResourceNames())
+        {
+            if (n.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+            {
+                resName = n;
+                break;
+            }
+        }
+        if (resName == null)
+        {
+            Cache[iconName] = null;
+            return null;
+        }
+
+        using var stream = asm.GetManifestResourceStream(resName);
+        if (stream == null) return null;
+        using var ms = new MemoryStream();
+        stream.CopyTo(ms);
+        byte[] bytes = ms.ToArray();
+        if (bytes.Length < IconSize * IconSize * 4) return null;
+
+        var tex = new Texture2D(IconSize, IconSize, TextureFormat.RGBA32, false);
+        tex.filterMode = FilterMode.Bilinear;
+        tex.wrapMode = TextureWrapMode.Clamp;
         tex.hideFlags = HideFlags.HideAndDontSave;
 
-        var clear = new Color(0f, 0f, 0f, 0f);
-        var fg = new Color(0.92f, 0.84f, 0.58f, 1f);
-
-        for (int y = 0; y < h; y++)
+        int idx = 0;
+        for (int y = 0; y < IconSize; y++)
         {
-            var row = rows[h - 1 - y];
-            for (int x = 0; x < w; x++)
+            for (int x = 0; x < IconSize; x++)
             {
-                tex.SetPixel(x, y, row[x] == 'X' ? fg : clear);
+                float r = bytes[idx++] / 255f;
+                float g = bytes[idx++] / 255f;
+                float b = bytes[idx++] / 255f;
+                float a = bytes[idx++] / 255f;
+                tex.SetPixel(x, y, new Color(r, g, b, a));
             }
         }
         tex.Apply();
-        return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f));
+
+        var sprite = Sprite.Create(tex, new Rect(0, 0, IconSize, IconSize), new Vector2(0.5f, 0.5f));
+        sprite.hideFlags = HideFlags.HideAndDontSave;
+        Cache[iconName] = sprite;
+        return sprite;
     }
 }
